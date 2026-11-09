@@ -5,7 +5,7 @@ A relational database design for a platform where Major League Baseball fans sha
 **Theme:** Social Media — Major League Baseball  
 **Author:** [RainerAlvarado](https://github.com/RainerAlvarado)  
 **Course:** EX603 Data and Algorithms for Scalable Systems, Boston University  
-**Status:** Schema implemented in PostgreSQL; Unit 3 retrieval and filtering queries and Unit 4 aggregation queries complete.
+**Status:** Schema implemented in PostgreSQL; Unit 3 retrieval and filtering, Unit 4 aggregation, and Unit 5 join queries complete.
 
 ## Domain
 
@@ -92,6 +92,33 @@ What the analysis found:
 
 Each query has a comment header stating the requirement it answers and the question it asks. Screenshots are in [`screenshots/`](screenshots/), in files named `u4_*.png`.
 
+### Unit 5: Connecting the Tables
+
+Unit 5 puts names and context around the producers Unit 4 flagged, and asks a question the earlier reports could not: are there producers that have never had an event? The queries are in [`queries/unit5/`](queries/unit5/), the write-ups and reflection in [`analysis/unit5.md`](analysis/unit5.md), and the recommendation memo for leadership in [`analysis/unit5-finding.md`](analysis/unit5-finding.md). Same `ex603_data` dataset. Catalog: `hashtags`. Junction: `post_hashtags`.
+
+| File | Query | Business question |
+|---|---|---|
+| [`q5_1.sql`](queries/unit5/q5_1.sql) | 5.1-1 Three-table join | For every reaction, who reacted, to which post, and when? |
+| | 5.1-2 Junction traversal | Which hashtags are on the flagged posts, and do they share one? |
+| | 5.1-2b Shared tag | Which posts carry the shared tag (tech), and how do their spam counts compare? |
+| | 5.1-3 Self join | How do the flagged posts compare with other posts from the same author country? |
+| [`q5_2.sql`](queries/unit5/q5_2.sql) | 5.2-A LEFT vs INNER | Which producers does an inner join leave out, and how many? |
+| | 5.2-B RIGHT and FULL OUTER | Does a RIGHT JOIN return the same rows, and are there events with no producer? |
+| | 5.2-C NOT EXISTS and EXCEPT | Which producers have never had an event, written two ways, and do they agree? |
+| | 5.2-C4 Follow-up | What does the posts table say about the producers with no events? |
+| [`q5_3.sql`](queries/unit5/q5_3.sql) | 5.3-A CROSS JOIN | How many post-hashtag pairs are possible, and how many are actually used? |
+| | 5.3-B EXPLAIN | How does PostgreSQL execute the three-table join, and what would change the plan? |
+
+What the analysis found:
+
+- The three-table join returns all 200 reactions with the user, post and timestamp; the `NOT NULL` foreign keys mean nothing drops out.
+- Post_02 and Post_03 share one hashtag (tech), but three other tech posts have no spam at all, and same-country peers with equal or higher volume fail less. Post_03 is the only hidden post among its peers and is still collecting reactions.
+- An inner join from `posts` to `likes` excludes 2 of 15 producers: Post_14 and Post_15 have no reactions at all. A LEFT JOIN, a RIGHT JOIN, NOT EXISTS and EXCEPT all identify the same two, and a FULL OUTER JOIN confirms there are no reactions pointing at a missing post.
+- Those two posts store a `like_count` of 129 and 84 while the event table has zero likes for either. The data shows the mismatch, not the cause.
+- `posts` x `hashtags` gives 15 x 5 = 75 pairs, 25 used and 50 untagged. PostgreSQL runs the three-table join as two hash joins over sequential scans, because both conditions are equalities, the hashed inputs are tiny, and there is no index on `likes.user_id` or `likes.post_id`.
+
+Each query has a comment header stating the requirement it answers and the question it asks. Screenshots are in [`screenshots/`](screenshots/), in files named `u5_*.png`.
+
 ## Design Documentation
 
 - [Schema definition](schema/schema-definition.md) — all five relations, attributes, domains, and primary keys.
@@ -104,3 +131,6 @@ Each query has a comment header stating the requirement it answers and the quest
 - [Unit 4 queries](queries/unit4/) — aggregation, grouping, HAVING, conditional aggregation, grouping sets, and a CTE pipeline.
 - [Unit 4 write-up](analysis/unit4.md) — Task 4.1 and 4.2 write-ups and the reflection on conditional aggregation.
 - [Unit 4 finding](analysis/unit4-finding.md) — breakdown for leadership on the true failure rate and which posts to investigate.
+- [Unit 5 queries](queries/unit5/) — multi-table joins, junction traversal, self join, outer joins, anti-joins, CROSS JOIN, and EXPLAIN.
+- [Unit 5 write-up](analysis/unit5.md) — Task 5.1 to 5.3 write-ups, the reading of the execution plan, and the reflection on join algorithms.
+- [Unit 5 finding](analysis/unit5-finding.md) — memo for leadership on the high-failure posts and the posts that never had an event.
