@@ -241,7 +241,7 @@ Three things would address it. A complete reaction log, or a documented sampling
 
 A short walkthrough of the queries, the findings and one limitation:
 
-**[Watch the video presentation](VIDEO_URL_HERE)**
+**[Watch the video presentation](https://youtu.be/MhKwh-PSDAc)**
 
 ## How to run it
 
